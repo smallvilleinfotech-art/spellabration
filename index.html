@@ -99,6 +99,30 @@ main{flex:1;min-height:0;position:relative}
 #learn .pic{width:min(52vh,34vw);height:min(52vh,34vw);font-size:min(34vh,22vw)}
 }
 @media (max-height:560px){#learn .pic{width:min(38vh,34vw);height:min(38vh,34vw);font-size:min(25vh,22vw)}}
+/* compact Learn: snug frame, smaller controls and text */
+#learn .dayrow{padding:6px 10px;gap:6px;flex-wrap:nowrap}
+#learn .day{padding:5px 12px}
+#learn .bar{height:6px}
+#learn .stage{padding:6px 3vw}
+#learn .card,#learn .txt{gap:1.2vh}
+#learn .pic{font-size:min(22vh,45vw);width:1.15em;height:1.15em;border-radius:18px;box-shadow:0 4px 0 #000}
+#learn .mean{font-size:clamp(18px,min(2.6vw,4.6vh),40px);line-height:1.2}
+#learn .pos{font-size:clamp(13px,1.3vw,18px)}
+#learn .ctl{padding:6px 10px 10px;gap:clamp(8px,2vw,28px);flex-wrap:wrap}
+#learn .rd{width:clamp(48px,9vh,68px);height:clamp(48px,9vh,68px);font-size:clamp(20px,3.6vh,30px)}
+#learn .spk{width:clamp(58px,11vh,84px);height:clamp(58px,11vh,84px);font-size:clamp(28px,5vh,42px);box-shadow:0 5px 0 #000}
+#learn .cnt{min-width:4.5em;font-size:16px}
+#learn .pill{padding:7px 12px}
+@media (min-width:700px) and (orientation:landscape){
+#learn .card{gap:3vw}
+#learn .pic{font-size:min(34vh,22vw);width:1.15em;height:1.15em}
+}
+@media (max-width:640px){#learn .day{padding:5px 8px;font-size:14px}#learn .day small{font-size:11px}}
+@media (max-height:560px){
+.hd{padding-top:4px;padding-bottom:4px}
+#learn .day small{display:none}
+#learn .pic{font-size:min(30vh,22vw);width:1.15em;height:1.15em}
+}
 </style>
 </head>
 <body>
@@ -159,6 +183,10 @@ const pick=()=>{const v=speechSynthesis.getVoices();voice=v.find(x=>x.lang=='en-
 try{pick();speechSynthesis.onvoiceschanged=pick}catch(e){}
 function say(list){try{speechSynthesis.cancel();[].concat(list).forEach(t=>{const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-GB';u.rate=.82;speechSynthesis.speak(u)})}catch(e){}}
 function fit(el){const mx=Math.min(innerWidth*.2,innerHeight*.3);let s=mx;el.style.fontSize=s+'px';const lim=el.parentElement.clientWidth;while(el.scrollWidth>lim&&s>22){s-=3;el.style.fontSize=s+'px'}}
+/* shrink meaning, then word, then picture until the Learn card fits without scrolling */
+function fitLearn(){const st=$('#st'),w=$('#lw'),m=$('#lm'),p=$('#lpic');m.style.fontSize=p.style.fontSize='';fit(w);
+const shrink=(el,min)=>{let z=parseFloat(getComputedStyle(el).fontSize);while(st.scrollHeight>st.clientHeight+1&&z>min){z-=2;el.style.fontSize=z+'px'}};
+shrink(m,16);shrink(w,32);shrink(p,48);shrink(m,13)}
 /* day chips */
 function chips(id,cb){const el=$(id);el.innerHTML='';for(let d=1;d<=4;d++){const b=document.createElement('button');b.className='day';b.setAttribute('aria-pressed',d==S.day);b.innerHTML='Day '+d+'<small>'+DN[d-1]+'</small>';b.onclick=()=>{S.day=d;save();chipsAll();cb()};el.appendChild(b)}}
 function chipsAll(){chips('#d1',showLearn);chips('#d2',showList);chips('#d3',showEx)}
@@ -170,7 +198,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 let timer=null;
 function showLearn(anim){const L=dw(S.day),i=S.idx[S.day-1],w=L[i];seen.add(w[0]);save();
 $('#lp').textContent=w[3]||'';$('#lpic').textContent=pic(w);$('#lw').textContent=w[1];$('#lm').textContent=sc(w[4]);
-const c=$('#cd');c.style.animation='none';c.offsetHeight;c.style.animation='';fit($('#lw'));
+const c=$('#cd');c.style.animation='none';c.offsetHeight;c.style.animation='';fitLearn();
 $('#pg').style.width=((i+1)/L.length*100)+'%';$('#ct').textContent=(i+1)+' / '+L.length;
 if(S.sound&&anim)say(first(w[1]))}
 function go(n){const L=dw(S.day);let i=S.idx[S.day-1]+n;if(i<0)i=L.length-1;if(i>=L.length)i=0;S.idx[S.day-1]=i;showLearn(true)}
@@ -212,7 +240,8 @@ const X=$('#xs');X.innerHTML='<div class="sc"><span>Correct '+E.ok+' of '+E.tot+
 $('#rt').textContent=ok?'Correct!':'Not quite. You typed “'+raw.trim()+'”. The spelling is:';$('#rw').textContent=w[1];fit($('#rw'));$('#ri').textContent=ipa(w[2])+'  '+sc(w[4]);
 $('#xh').onclick=()=>say(first(w[1]));$('#xn').onclick=nextQ;$('#xn').focus()}
 document.addEventListener('keydown',e=>{if(S.tab=='learn'){if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1);if(e.key==' '&&e.target==document.body){e.preventDefault();$('#sp').click()}}});
-addEventListener('resize',()=>{if(S.tab=='learn')fit($('#lw'))});
+addEventListener('resize',()=>{if(S.tab=='learn')fitLearn()});
+if(document.fonts)document.fonts.ready.then(()=>{if(S.tab=='learn')fitLearn()});
 $('#snd').setAttribute('aria-pressed',S.sound);$('#snd').textContent=S.sound?'🔊':'🔇';
 chipsAll();tab(S.tab);
 </script>
