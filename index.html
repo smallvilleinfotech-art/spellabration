@@ -330,15 +330,15 @@ try{speechSynthesis.cancel()}catch(e){}
 /* ask for the microphone once and keep it open until the mic button is tapped again */
 try{P.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
 catch(e){P.on=false;setMic();pstat('Microphone blocked. Allow microphone access for this page, then tap again.');return}
+/* permission is granted; release this connection so the speech recognizer has the mic to itself */
+P.stream.getTracks().forEach(t=>t.stop());P.stream=null;
 P.on=true;setMic();pstat('Listening… tap the microphone again to stop.');
-try{const AC=window.AudioContext||window.webkitAudioContext;P.ctx=new AC();const an=P.ctx.createAnalyser();an.fftSize=512;P.ctx.createMediaStreamSource(P.stream).connect(an);const buf=new Uint8Array(an.fftSize),lv=$('#lvl');lv.parentElement.classList.add('on');
-const tick=()=>{if(!P.on)return;an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));lv.style.width=Math.min(100,m/128*260)+'%';P.raf=requestAnimationFrame(tick)};tick()}catch(e){}
 try{if(navigator.wakeLock)P.lock=await navigator.wakeLock.request('screen')}catch(e){}
 listen()}
 function listen(){if(!P.on||P.run)return;const r=new SR();r.lang='en-GB';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;P.rec=r;
 r.onstart=()=>{P.run=true;P.t0=Date.now()};
-r.onresult=e=>{P.fails=0;P.cur=Array.from(e.results).map(x=>({t:x[0].transcript,f:x.isFinal,alts:Array.from(x).slice(1).map(a=>a.transcript)}));showPT()};
-r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){stopMic();pstat('Microphone blocked. Allow microphone access for this page, then tap again.')}else if(e.error=='audio-capture'){stopMic();pstat('No microphone found.')}else if(e.error=='network')pstat('Dictation needs an internet connection. Retrying…')};
+r.onresult=e=>{P.fails=0;pstat('Listening… tap the microphone again to stop.');P.cur=Array.from(e.results).map(x=>({t:x[0].transcript,f:x.isFinal,alts:Array.from(x).slice(1).map(a=>a.transcript)}));showPT()};
+r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){stopMic();pstat('Microphone blocked. Allow microphone access for this page, then tap again.')}else if(e.error=='audio-capture'){stopMic();pstat('No microphone found.')}else if(e.error=='network')pstat('Dictation needs an internet connection. Retrying…');else if(e.error!='no-speech'&&e.error!='aborted')pstat('Dictation problem: '+e.error)};
 r.onend=()=>{P.run=false;const k=P.cur.filter(x=>x.t.trim());if(k.length)P.hold=k.slice(-1);P.cur=[];
 if(P.on){P.fails=(Date.now()-P.t0<2000)?P.fails+1:0;setTimeout(listen,P.fails>3?1500:120)}}
 try{r.start()}catch(e){P.run=false;if(P.on)setTimeout(listen,500)}}
